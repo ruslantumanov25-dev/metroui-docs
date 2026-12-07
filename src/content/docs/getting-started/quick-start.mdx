@@ -1,92 +1,170 @@
----
-title: Get started with Metro UI
----
 
-import Leader from '../../../components/Leader.astro'
-import CodePen from '../../../components/CodePen.astro';
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Информатор метро Москвы</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;padding:18px;
+  background:#101827;color:white;
+  font-family:Arial,sans-serif;
+}
+main{max-width:480px;margin:auto}
+h1{text-align:center;color:#65c0ff}
+.card{
+  background:#202e42;padding:20px;
+  border-radius:18px;margin-top:18px;
+}
+label{display:block;margin:14px 0 6px}
+select,input,button{
+  width:100%;padding:14px;margin:6px 0;
+  border:0;border-radius:10px;font-size:16px;
+}
+select,input{background:#f1f5f9;color:#111}
+button{background:#1689e8;color:white;font-weight:bold}
+.secondary{background:#475569}
+#status{text-align:center;color:#8bd1ff;min-height:45px}
+.small{text-align:center;color:#cbd5e1}
+</style>
+</head>
+<body>
+<main>
+<h1>🚇 Информатор метро Москвы</h1>
+<p class="small">Голосовые объявления для учебного использования</p>
 
+<div class="card">
+<label>Выбери линию</label>
+<select id="line">
+<option>1 — Сокольническая</option>
+<option>2 — Замоскворецкая</option>
+<option>3 — Арбатско-Покровская</option>
+<option>4 — Филёвская</option>
+<option>5 — Кольцевая</option>
+<option>6 — Калужско-Рижская</option>
+<option>7 — Таганско-Краснопресненская</option>
+<option>8 — Калининская</option>
+<option>8А — Солнцевская</option>
+<option>9 — Серпуховско-Тимирязевская</option>
+<option>10 — Люблинско-Дмитровская</option>
+<option>11 — Большая кольцевая</option>
+<option>12 — Бутовская</option>
+<option>15 — Некрасовская</option>
+<option>16 — Троицкая</option>
+<option>17 — Рублёво-Архангельская</option>
+<option>МЦК — Московское центральное кольцо</option>
+</select>
 
-<Leader content="Metro UI is a free, open source, html-first toolkit for developing websites with HTML, CSS, and JS!"/>
+<label>Текущая станция</label>
+<input id="current" placeholder="Например: Курская">
 
-## Quick Start
+<label>Следующая станция</label>
+<input id="next" placeholder="Например: Бауманская">
 
-<CodePen user="olton" hash="QwWdORb" height="700"/>
+<label>Направление</label>
+<select id="direction">
+<option>В сторону конечной станции</option>
+<option>В обратную сторону</option>
+</select>
 
-Get started by including production-ready CSS and JavaScript via CDN without the need for any build steps.
+<button onclick="testVoice()">🔊 Проверить голос</button>
+<button onclick="nextStation()">Следующая станция</button>
+<button onclick="arrival()">Объявить прибытие</button>
+<button onclick="closing()">Двери закрываются</button>
+<button onclick="terminal()">Конечная станция</button>
+<button class="secondary" onclick="stopVoice()">⏹ Остановить голос</button>
 
-1. Create an HTML file and include the following code:
+<p id="status">Информатор готов</p>
+</div>
+</main>
 
-```html title="index.html" {1, 5, 7, 8, 21}
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Metro UI Demo</title>
-    <link rel="stylesheet" href="https://cdn.metroui.org.ua/current/metro.css">
-    <link rel="stylesheet" href="https://cdn.metroui.org.ua/current/icons.css">
-  </head>
-  <body class="h-vh-100 d-flex flex-column flex-justify-center flex-align-center">
-    <div id="root" class="h-100 d-flex flex-center flex-column">
-        <div class="h1">Counter</div>
-        <div class="m-2">Counter: {{ counter }}</div>
-        <div class="m-2"><input class="text-center" type="text" data-model="counter"></div>
-        <div>Статус: {{ status }}</div>
-        <div class="m-2 d-flex flex-row gap-2">
-            <button @click="this.counter++">Inc Counter</button>
-            <button @click="this.counter--">Dec Counter</button>
-        </div>
-    </div>
-    <script src="https://cdn.metroui.org.ua/current/metro.js"></script>
-    <script>
-        var app = new Model({
-            counter: 0,
-            status() {
-                return this.counter === 0
-                    ? "Zero"
-                    : this.counter > 0
-                    ? "Positive"
-                    : "Negative";
-            }
-        });
+<script>
+function speak(text){
+  if(!("speechSynthesis" in window) ||
+     !("SpeechSynthesisUtterance" in window)){
+    document.getElementById("status").textContent =
+      "Нет поддержки голоса. Открой сайт в Google Chrome.";
+    return;
+  }
 
-        app.init("#root");
-    </script>
-  </body>
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  synth.resume();
+
+  const msg = new SpeechSynthesisUtterance(text);
+  msg.lang = "ru-RU";
+  msg.rate = 0.88;
+  msg.pitch = 0.78;
+  msg.volume = 1;
+
+  const voices = synth.getVoices();
+  const russianVoice = voices.find(v =>
+    v.lang.toLowerCase().startsWith("ru")
+  );
+
+  if(russianVoice) msg.voice = russianVoice;
+
+  msg.onstart = () => {
+    document.getElementById("status").textContent =
+      "🔊 Диктор говорит";
+  };
+
+  msg.onend = () => {
+    document.getElementById("status").textContent =
+      "Объявление завершено";
+  };
+
+  msg.onerror = () => {
+    document.getElementById("status").textContent =
+      "Не удалось воспроизвести голос";
+  };
+
+  synth.speak(msg);
+}
+
+function getStation(id){
+  return document.getElementById(id).value.trim();
+}
+
+function testVoice(){
+  speak("Внимание! Московский метрополитен. Проверка голосового информатора.");
+}
+
+function nextStation(){
+  const n = getStation("next");
+  if(!n){
+    alert("Введи название следующей станции");
+    return;
+  }
+  speak("Осторожно, двери закрываются. Следующая станция — " + n + ".");
+}
+
+function arrival(){
+  const s = getStation("current");
+  if(!s){
+    alert("Введи название текущей станции");
+    return;
+  }
+  speak("Станция " + s + ". Осторожно, двери открываются.");
+}
+
+function closing(){
+  speak("Осторожно, двери закрываются.");
+}
+
+function terminal(){
+  speak("Конечная станция. Просьба освободить вагоны.");
+}
+
+function stopVoice(){
+  if(window.speechSynthesis){
+    window.speechSynthesis.cancel();
+  }
+  document.getElementById("status").textContent =
+    "Голос остановлен";
+}
+</script>
+</body>
 </html>
-```
-
-2. Open the page in your browser of choice to see your Metro UI page. Now you can start building with Metro UI by creating your own layout, adding dozens of components, and using our official examples.
-3. Congratulations! You have successfully created your first Metro UI Reactive App.
-
-## Important globals
-
-Metro UI uses a handful of important global styles and settings, all of which are almost exclusively geared towards the normalization of cross-browser styles.
-
-### HTML5 doctype
-
-Metro UI requires the use of the HTML5 doctype. Without it, you may encounter some styling issues.
-
-```html
-<!doctype html>
-<html lang="en">
-  ...
-</html>
-```
-
-### Viewport meta tag
-
-Metro UI is designed to make it easy to create responsive mobile-first sites and includes: 
-
-+ Responsive, mobile-first fluid grid system that appropriately scales up to 12 columns as the device or viewport size increases.
-+ Classes for showing and hiding content by device via media query.
-+ Spacing classes to modify an element's appearance with responsive features.
-
-To ensure proper rendering and touch zooming for all devices, add the responsive viewport meta-tag to your `<head>`.
-
-```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-```
-
-### Reset CSS
-For improved cross-browser rendering, we use a special [reset](https://github.com/olton/metroui/blob/master/source/reset/reset.less) file to correct inconsistencies across browsers and devices while providing slightly more opinionated resets to common HTML elements.
